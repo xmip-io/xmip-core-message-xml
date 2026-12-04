@@ -3,7 +3,7 @@ name = "xmip-core-message-xml"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-repository = "https://github.com/IlleNilsson/xmip-core-message-xml"
+repository = "https://github.com/xmip-io/xmip-core-message-xml"
 description = "XML shape: one well-formed document as one part, the root element's expanded name as the announced type. A xmip-core-message technology."
 publish.workspace = true
 
