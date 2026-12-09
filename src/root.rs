@@ -28,10 +28,10 @@ pub struct Root {
 impl Root {
     /// `{namespace}localName`, or the bare local name without a namespace.
     #[must_use]
-    pub fn expanded(&self) -> String {
-        match &self.namespace {
+    pub fn into_expanded(self) -> String {
+        match self.namespace {
             Some(namespace) => format!("{{{namespace}}}{}", self.local_name),
-            None => self.local_name.clone(),
+            None => self.local_name,
         }
     }
 }
@@ -108,13 +108,13 @@ t &amp; u<?pi x?></p:a>\n<!--z-->";
         assert_eq!(root.prefix.as_deref(), Some("p"));
         assert_eq!(root.local_name, "a");
         assert_eq!(root.namespace.as_deref(), Some("urn:p"));
-        assert_eq!(root.expanded(), "{urn:p}a");
+        assert_eq!(root.into_expanded(), "{urn:p}a");
 
         let plain = document(b"<a xmlns=\"urn:d\"/>").expect("well-formed");
-        assert_eq!(plain.expanded(), "{urn:d}a");
+        assert_eq!(plain.into_expanded(), "{urn:d}a");
         let bare = document(b"<a x='1'></a>").expect("well-formed");
-        assert_eq!(bare.expanded(), "a");
         assert_eq!(bare.namespace, None);
+        assert_eq!(bare.into_expanded(), "a");
     }
 
     #[test]
@@ -148,14 +148,17 @@ t &amp; u<?pi x?></p:a>\n<!--z-->";
         let latin = b"<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>\
 <f:Faktura xmlns:f=\"urn:f\"><Kund>Caf\xe9 \xc5land</Kund></f:Faktura>";
         assert_eq!(
-            document(latin).expect("ISO-8859-1").expanded(),
+            document(latin).expect("ISO-8859-1").into_expanded(),
             "{urn:f}Faktura"
         );
         let text = "<?xml version=\"1.0\" encoding=\"UTF-16\"?><o:Order xmlns:o=\"urn:o\">\
 <Note>\u{e9}</Note></o:Order>";
         let mut utf16 = vec![0xFF, 0xFE];
         utf16.extend(text.encode_utf16().flat_map(u16::to_le_bytes));
-        assert_eq!(document(&utf16).expect("UTF-16").expanded(), "{urn:o}Order");
+        assert_eq!(
+            document(&utf16).expect("UTF-16").into_expanded(),
+            "{urn:o}Order"
+        );
         let wrong = b"<?xml version=\"1.0\" encoding=\"UTF-8\"?><a>\xe9</a>";
         assert_eq!(document(wrong), Err(("not UTF-8", 41)));
     }
