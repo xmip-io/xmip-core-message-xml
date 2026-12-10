@@ -48,7 +48,7 @@ fn opens_with_markup(bytes: &[u8]) -> bool {
     ) {
         return true;
     }
-    let bytes = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes);
+    let bytes = bytes.trim_prefix(b"\xef\xbb\xbf");
     let mut rest = bytes;
     while let [b' ' | b'\t' | b'\r' | b'\n', tail @ ..] = rest {
         rest = tail;
@@ -73,12 +73,10 @@ impl Shape for Xml {
     fn shape(&self, stream: &Stream) -> Result<Shaped, ShapeError> {
         let bytes = message::loaded(self.technology(), stream)?;
         let root = root::document(bytes).map_err(|stop| ShapeError::refused("xml", stop))?;
-        let media = stream
-            .media_type()
-            .map_or_else(|| "application/xml".to_string(), str::to_string);
+        let media = stream.media_type().unwrap_or("application/xml");
         Ok(Shaped {
-            parts: vec![Part::new(None, bytes, Some(media))],
-            message_type: Some(root.expanded()),
+            parts: vec![Part::new(None, bytes, Some(media.to_owned()))],
+            message_type: Some(root.into_expanded()),
         })
     }
 }
@@ -163,10 +161,7 @@ mod tests {
         assert_eq!(by_suffix.map(Shape::technology), Some("xml"));
         let by_look = message::choose(&shapes, &stream(b"<a/>", None)).expect("held");
         assert_eq!(by_look.map(Shape::technology), Some("xml"));
-        assert!(
-            message::choose(&shapes, &stream(b"plain", None))
-                .expect("held")
-                .is_none()
-        );
+        let nothing = message::choose(&shapes, &stream(b"plain", None)).expect("held");
+        assert_eq!(nothing.map(Shape::technology), None);
     }
 }
