@@ -30,7 +30,7 @@ impl Root {
     #[must_use]
     pub fn into_expanded(self) -> String {
         match self.namespace {
-            Some(namespace) => format!("{{{namespace}}}{}", self.local_name),
+            Some(namespace) => ["{", namespace.as_str(), "}", self.local_name.as_str()].concat(),
             None => self.local_name,
         }
     }
